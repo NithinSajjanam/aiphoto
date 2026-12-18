@@ -139,6 +139,35 @@ button:disabled {
   margin: 14mm;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .score-ring-progress {
+    animation: none !important;
+    stroke-dashoffset: var(--ring-offset);
+  }
+
+  .animate-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@page {
+  margin: 14mm;
+}
+
 @media print {
   html,
   body {
@@ -161,7 +190,6 @@ button:disabled {
 
   main {
     max-width: none !important;
-    margin: 0 !important;
     padding: 0 !important;
   }
 

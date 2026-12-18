@@ -35,7 +35,7 @@ export const SAMPLE_PHOTOS: readonly SamplePhoto[] = [
     label: 'Lakeside wide shot',
     note: 'Small subject · landscape',
     src: '/samples/sample-lakeside.jpg',
-    alt: 'AI-generated landscape sample photo of a fictional person standing far away in front of a mountain lake',
+    alt: 'AI-generated sample photo of a fictional person standing far away in front of a mountain lake',
   },
 ];
 
