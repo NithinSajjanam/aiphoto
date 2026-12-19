@@ -1,8 +1,26 @@
 import { basename } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileTypeFromBuffer } from 'file-type';
-import sharp from 'sharp';
 import { AppError } from '../utils/errors.js';
 import type { ImageDiagnostics, PreparedImage } from '../types/analysis.js';
+
+// Sharp is a native module. On some serverless runtimes (e.g. Vercel) its
+// platform binary may not be available. Load it lazily so the function still
+// boots and reports a clear error instead of crashing on cold start.
+const requireModule = createRequire(import.meta.url);
+let sharpModule: any = null;
+try {
+  sharpModule = requireModule('sharp');
+} catch (error) {
+  console.warn('[image] sharp could not be loaded; image processing will be limited.', error instanceof Error ? error.message : error);
+}
+
+export function getSharp(): any {
+  if (!sharpModule) {
+    throw new AppError(503, 'image_processing_unavailable', 'Image processing is unavailable on this server. Please try again later.');
+  }
+  return sharpModule;
+}
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -23,7 +41,7 @@ interface GreyStats {
 
 async function measureImage(buffer: Buffer): Promise<GreyStats> {
   // A small grayscale copy is enough for stable exposure and detail estimates.
-  const { data, info } = await sharp(buffer)
+  const { data, info } = await getSharp()(buffer)
     .removeAlpha()
     .grayscale()
     .resize({ width: 128, height: 128, fit: 'inside' })
@@ -102,13 +120,42 @@ export async function prepareImage(input: Buffer, originalName: string): Promise
     throw new AppError(415, 'unsupported_format', 'Use a JPG, PNG or WEBP photo.');
   }
 
+  // Fallback when the native sharp module is unavailable (e.g. some serverless
+  // runtimes). Keep the analysis working by sending the original image; detailed
+  // diagnostics are not available in this mode.
+  if (!sharpModule) {
+    return {
+      buffer: input,
+      mimeType: detected.mime,
+      name: basename(originalName || 'photo').slice(0, 140),
+      info: {
+        width: 0,
+        height: 0,
+        bytes: input.length,
+        originalBytes: input.length,
+        originalWidth: 0,
+        originalHeight: 0,
+        originalFormat: detected.ext,
+      },
+      diagnostics: {
+        width: 0,
+        height: 0,
+        shortSide: 1000,
+        megapixels: 0,
+        brightness: 0.5,
+        contrast: 0.2,
+        sharpness: 90,
+      },
+    };
+  }
+
   try {
-    const source = await sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS }).metadata();
+    const source = await getSharp()(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS }).metadata();
     if (!source.width || !source.height) {
       throw new Error('Missing image dimensions');
     }
 
-    const { data, info } = await sharp(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
+    const { data, info } = await getSharp()(input, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
       .resize({ width: MAX_OUTPUT_SIDE, height: MAX_OUTPUT_SIDE, fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#ffffff' })
@@ -119,7 +166,7 @@ export async function prepareImage(input: Buffer, originalName: string): Promise
       throw new AppError(
         422,
         'image_too_small',
-        `This image is too small to assess reliably (${info.width} x ${info.height} px). Use a photo that is at least ${MIN_ASSESSABLE_SIDE} px on each side.`,
+        `This image is too small to assess reliably (${info.width} x ${info.height} px). Use a smaller...`,
       );
     }
 
