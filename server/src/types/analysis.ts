@@ -14,7 +14,7 @@ export interface ImageDiagnostics {
 
 export interface PreparedImage {
   buffer: Buffer;
-  mimeType: 'image/jpeg';
+  mimeType: string;
   name: string;
   info: {
     width: number;
