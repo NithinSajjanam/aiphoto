@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "description": "DatePe AI Photo Coach - an explainable dating profile photo analyzer.",
   "workspaces": [
     "client",
