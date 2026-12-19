@@ -1,5 +1,21 @@
-import sharp from 'sharp';
+import { createRequire } from 'node:module';
 import { prepareImage } from './image.service.js';
+import { AppError } from '../utils/errors.js';
+
+const requireModule = createRequire(import.meta.url);
+let sharpModule: any = null;
+try {
+  sharpModule = requireModule('sharp');
+} catch {
+  sharpModule = null;
+}
+
+function getSharpLocal(): any {
+  if (!sharpModule) {
+    throw new Error('sharp unavailable');
+  }
+  return sharpModule;
+}
 
 export const QUICK_FIX_WIDTH = 1080;
 export const QUICK_FIX_HEIGHT = 1350;
@@ -25,11 +41,14 @@ function clamp(value: number, minimum: number, maximum: number): number {
  * nothing about the person is changed, and the result is returned in memory.
  */
 export async function buildQuickFix(input: Buffer, originalName: string): Promise<QuickFixResult> {
+  if (!sharpModule) {
+    throw new AppError(503, 'image_processing_unavailable', 'Image processing is unavailable on this server. Please try again later.');
+  }
   const prepared = await prepareImage(input, originalName);
   const { brightness, contrast, sharpness } = prepared.diagnostics;
   const changes: string[] = [];
 
-  let pipeline = sharp(prepared.buffer)
+  let pipeline = getSharpLocal()(prepared.buffer)
     .rotate()
     .resize({ width: QUICK_FIX_WIDTH, height: QUICK_FIX_HEIGHT, fit: 'cover', position: 'centre' });
   changes.push(`Centre crop to 4:5 at ${QUICK_FIX_WIDTH} × ${QUICK_FIX_HEIGHT} px.`);
