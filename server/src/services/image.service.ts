@@ -166,7 +166,7 @@ export async function prepareImage(input: Buffer, originalName: string): Promise
       throw new AppError(
         422,
         'image_too_small',
-        `This image is too small to assess reliably (${info.width} x ${info.height} px). Use a smaller...`,
+        `This image is too small to assess reliably (${info.width} x ${info.height} px). Use a photo that is at least ${MIN_ASSESSABLE_SIDE} px on each side.`,
       );
     }
 
