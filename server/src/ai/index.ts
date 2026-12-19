@@ -3,7 +3,7 @@ import { NvidiaProvider } from './nvidia.provider.js';
 import { OpenAIProvider } from './openai.provider.js';
 import type { VisionProvider } from './types.js';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 export const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
@@ -49,7 +49,7 @@ export function resolveAI(env: NodeJS.ProcessEnv = process.env): AIResolution {
   }
 
   if (requested !== 'auto') {
-    return { provider: null, issue: 'AI_PROVIDER must be auto, gemini, openai or nvidia. Check .env and restart the server.' };
+    return { provider: null, issue: 'AI_PROVIDER must be auto, gemini, openai or nvidia. Check .env and restart.' };
   }
 
   if (geminiKey) {
